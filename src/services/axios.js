@@ -5,29 +5,30 @@ const getToken = () => localStorage.getItem("authToken");
 const setToken = (token) => localStorage.setItem("authToken", token);
 const getRefreshToken = () => localStorage.getItem("refreshToken");
 
-const PC_LAN_IP = "192.168.29.78";
-const LAN_API = `http://${PC_LAN_IP}:5000/api`;
+// ✅ CORRECT Backend URLs
+const PRODUCTION_API_URL = "https://my-pro-backend.vercel.app/api";
+const LOCAL_API_URL = "http://localhost:5000/api";
+const LAN_API_URL = "http://192.168.29.78:5000/api";
 
 let API_URL;
 const hostname = window.location.hostname;
 
+// ✅ SIMPLIFIED URL detection - use production by default for Vercel
 if (hostname === "localhost") {
-  API_URL = "http://localhost:5000/api";
-} else if (
-  hostname.startsWith("192.") ||
-  hostname.startsWith("10.") ||
-  hostname.startsWith("78.")
-) {
-  API_URL = LAN_API;
-} else if (hostname.includes("vercel.app")) {
-   API_URL = "https://my-pro-backend-7xjoaoycq-propartis-projects.vercel.app/api";
+  API_URL = LOCAL_API_URL;
+} else if (hostname.startsWith("192.")) {
+  API_URL = LAN_API_URL;
 } else {
-  API_URL = LAN_API;
+  // ✅ Use your actual production backend for all Vercel deployments
+  API_URL = PRODUCTION_API_URL;
 }
+
+console.log("🔗 API URL configured:", API_URL);
+console.log("🌐 Current hostname:", hostname);
 
 // Request cache for GET requests - cache for 30 seconds
 const requestCache = new Map();
-const CACHE_TTL = 30000; // 30 seconds
+const CACHE_TTL = 30000;
 
 const getCacheKey = (config) => {
   return `${config.method.toUpperCase()}_${config.url}`;
@@ -56,7 +57,6 @@ api.interceptors.request.use(
       const cached = requestCache.get(cacheKey);
       
       if (cached && isCacheValid(cached.timestamp)) {
-        // Return cached response
         config.__useCache = cached.data;
       }
     }
@@ -101,6 +101,7 @@ api.interceptors.response.use(
         return cached.data;
       }
     }
+    
     const originalRequest = error.config;
     const status = error.response?.status;
 
